@@ -1,0 +1,1 @@
+{"description":"AI due-diligence agent for Solana tokens, grounded in CoinGecko data and Solana RPC checks","engines":{"node":">=18"},"license":"MIT","name":"solana-token-due-diligence-agent","scripts":{"demo":"node src/cli.mjs --demo BONK","start":"node src/server.mjs","test":"node --test tests/*.test.mjs"},"type":"module","version":"1.0.0"}
