@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana Token Due-Diligence Agent</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--ink:#eef1ff;--mut:#9aa7c7;--acc:#14f195;--acc2:#9945ff;--warn:#ffb020;--bad:#ff5470}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1a5e,transparent),var(--bg);color:var(--ink)}
+.wrap{max-width:960px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:40px;line-height:1.1;margin:8px 0}.grad{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);max-width:640px}.badge{display:inline-block;padding:4px 10px;border:1px solid #2c3866;border-radius:99px;color:var(--mut);font-size:12px}
+form{display:flex;gap:10px;margin:26px 0 8px;flex-wrap:wrap}
+input{flex:1;min-width:260px;padding:14px 16px;border-radius:12px;border:1px solid #2c3866;background:var(--card);color:var(--ink);font-size:16px}
+button{padding:14px 20px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--acc),#4be0c3);font-weight:700;cursor:pointer}
+button.ghost{background:transparent;border:1px solid #2c3866;color:var(--ink)}
+.card{background:var(--card);border:1px solid #232e55;border-radius:16px;padding:22px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.v{font-size:22px;font-weight:700;margin-top:4px}
+.score{font-size:54px;font-weight:800}.flag{border-left:3px solid var(--warn);padding:8px 12px;margin:8px 0;background:#1a2242;border-radius:0 10px 10px 0}
+.ok{border-left-color:var(--acc)}pre{white-space:pre-wrap;color:#cdd6f4;font-size:13px;line-height:1.55}
+.err{color:var(--bad)}footer{color:var(--mut);font-size:13px;margin-top:28px}
+</style></head><body><div class="wrap">
+<span class="badge">CoinGecko Long Tail · AI Agents track</span>
+<h1>Solana Token<br><span class="grad">Due-Diligence Agent</span></h1>
+<p class="sub">Give it a ticker or a Solana mint address. It pulls market, liquidity and holder data from CoinGecko, cross-checks mint/freeze authority and holder concentration on Solana RPC, and writes a grounded memo — every figure cites its source.</p>
+<form id="f"><input id="q" placeholder="Ticker (BONK) or Solana mint address…" value="BONK">
+<button type="submit">Run due diligence</button>
+<button type="button" class="ghost" id="demo">Offline demo (sample data)</button></form>
+<div id="out"></div>
+<footer>Data by CoinGecko · Solana checks via public JSON-RPC · Research tooling, not financial advice.</footer>
+</div><script>
+const out=document.getElementById('out'),q=document.getElementById('q');
+const fmt=n=>n==null?'n/a':Math.abs(n)>=1e9?(n/1e9).toFixed(2)+'B':Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Math.abs(n)>=1e3?(n/1e3).toFixed(2)+'K':Number(n).toLocaleString('en-US',{maximumFractionDigits:6});
+async function run(demo){out.innerHTML='<div class="card">Analyzing…</div>';
+ const r=await fetch('/api/analyze?q='+encodeURIComponent(q.value)+(demo?'&demo=1':''));const d=await r.json();
+ if(!r.ok){out.innerHTML='<div class="card err">'+d.error+'</div>';return}
+ const t=d.token,s=d.solana;
+ out.innerHTML=(d.mode==='demo'?'<div class="card" style="border-color:var(--warn)">⚠️ SAMPLE DATA — offline demo mode, figures are illustrative.</div>':'')+
+ '<div class="card"><div class="k">'+t.name+' ('+t.symbol+')</div><div class="score">'+d.score+'/100</div><div>'+d.verdict+'</div>'+
+ '<div class="grid" style="margin-top:16px">'+
+ [['Price','$'+fmt(t.priceUsd)],['Market cap','$'+fmt(t.marketCapUsd)],['24h volume','$'+fmt(t.volume24hUsd)],['DEX liquidity','$'+fmt(t.liquidityUsd)],['Holders',fmt(t.holders)],['Top holder',s.topHolderPct==null?'n/a':s.topHolderPct.toFixed(1)+'%'],['Mint authority',s.mintAuthority?'ACTIVE':'revoked'],['Freeze authority',s.freezeAuthority?'ACTIVE':'revoked']]
+ .map(x=>'<div><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>').join('')+'</div></div>'+
+ '<div class="card"><div class="k">Risk flags</div>'+(d.flags.length?d.flags.map(f=>'<div class="flag"><b>[-'+f.points+']</b> '+f.label+'<br><small>'+f.evidence+'</small></div>').join(''):'<div class="flag ok">None triggered by the checks above.</div>')+'</div>'+
+ '<div class="card"><div class="k">Grounded memo</div><pre>'+d.memo.replace(/</g,'&lt;')+'</pre></div>';}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();run(false)};
+document.getElementById('demo').onclick=()=>run(true);
+if(new URLSearchParams(location.search).get('demo')==='1')run(true);
+</script></body></html>
